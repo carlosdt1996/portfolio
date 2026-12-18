@@ -66,13 +66,43 @@
       const zip = await fetchWithProgress(gameUrl, 0.05, 0.95);
       setMemory((await engine).memory);
       status("Unpacking…");
-      await new Promise(requestAnimationFrame);
+      await painted();
       mount_zip(zip, "/game");
       progress(1);
-      $("screen").hidden = true;
+      // The first frames compile every shader and can take many seconds: the screen stays until one is on the canvas.
+      status("Building the world… the page stands still for a few seconds.");
+      firstFrame().then(() => {
+        $("screen").hidden = true;
+        document.querySelector("canvas")?.focus();
+      });
+      await painted();
       run("/game", params.get("sound") !== "1");
-      // The canvas appears in the next frame; give it the keyboard.
-      requestAnimationFrame(() => document.querySelector("canvas")?.focus());
+    }
+
+    // Resolves after the page has drawn what it shows now (the next long task would otherwise hide it).
+    const painted = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+
+    // Resolves once the GPU has finished the first frame drawn to the canvas: the first submit after a canvas texture was
+    // taken, then that work done.
+    function firstFrame() {
+      return new Promise((resolve) => {
+        const getTexture = GPUCanvasContext.prototype.getCurrentTexture;
+        const submit = GPUQueue.prototype.submit;
+        let drawing = false;
+        GPUCanvasContext.prototype.getCurrentTexture = function () {
+          drawing = true;
+          return getTexture.call(this);
+        };
+        GPUQueue.prototype.submit = function (buffers) {
+          const result = submit.call(this, buffers);
+          if (drawing) {
+            GPUCanvasContext.prototype.getCurrentTexture = getTexture;
+            GPUQueue.prototype.submit = submit;
+            this.onSubmittedWorkDone().then(resolve, resolve);
+          }
+          return result;
+        };
+      });
     }
 
     async function main() {

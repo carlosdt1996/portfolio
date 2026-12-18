@@ -42,7 +42,7 @@ window.PORTFOLIO = {
       repo: null,
       demo: "webgpu",
       // RustE compilado a WebAssembly (tools/ruste_web_player/build.sh ../RustE-Ocean games/ocean)
-      play: "games/ocean/index.html?title=Ocean",
+      play: "games/ocean/index.html?title=Ocean&v=2",
       demoHint: "Es el juego real: RustE compilado a WebAssembly y dibujado con WebGPU, en tu navegador. Al pulsar Play descarga unos 85 MB. W y S dan potencia, A y D el timón, Q y E giran la cámara; M abre el mapa y F2 muestra las ayudas.",
       body: [
         "Un mar espectral detallado con veintiuna regiones de terreno en un dominio de 10,8 km: un volcán con lago de lava, un atolón, una selva, farallones y una isla de origen con puerto, pueblo y un faro al que se puede subir.",
