@@ -31,10 +31,11 @@
     </div>
   </div>
   <script type="module">
-    import init, { mount_zip, run } from "./ruste_web_player.js";
+    import init, { mount_zip, profile_report, run } from "./ruste_web_player.js";
     import { setMemory } from "./wasi.js";
 
-    // ?game=<zip> (default game.zip), ?title=<name>, ?sound=1 to start with sound, ?autoplay=1 to skip the Play button.
+    // ?game=<zip> (default game.zip), ?title=<name>, ?sound=1 to start with sound, ?autoplay=1 to skip the Play button,
+    // ?profile=1 to log the engine's time per phase up to the first frame.
     const params = new URLSearchParams(location.search);
     const gameUrl = params.get("game") || "game.zip";
     const $ = (id) => document.getElementById(id);
@@ -72,12 +73,24 @@
       // The first frames compile every shader and can take many seconds: the screen stays until one is on the canvas.
       status("Building the world… the page stands still for a few seconds.");
       firstFrame().then(() => {
+        if (params.get("profile") === "1") console.log(profile_report());
         $("screen").hidden = true;
         document.querySelector("canvas")?.focus();
       });
       await painted();
-      run("/game", params.get("sound") !== "1");
+      run("/game", params.get("sound") !== "1", params.get("profile") === "1");
     }
+
+    // The engine reports a lost or missing GPU in the log and stops drawing: say so on the page rather than leave it blank.
+    const consoleError = console.error;
+    console.error = (...args) => {
+      consoleError(...args);
+      const line = String(args[0]);
+      if (/GPU device lost|render error/.test(line)) {
+        fail(new Error("The graphics card stopped answering (WebGPU). Reload the page to try again; if it happens every time, "
+          + "try another browser. Details: " + line.replace(/^\[[^\]]*\]\s*/, "")));
+      }
+    };
 
     // Resolves after the page has drawn what it shows now (the next long task would otherwise hide it).
     const painted = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
