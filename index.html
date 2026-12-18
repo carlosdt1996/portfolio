@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carlos Díaz Torres · Motores, gráficos y juegos</title>
+  <meta name="description" content="Portfolio de Carlos Díaz Torres: motores de juego en Rust, Vulkan y DirectX 12, juegos, herramientas web y apps nativas.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip" href="#proyectos">Saltar a los proyectos</a>
+
+  <header class="hero" id="inicio">
+    <canvas id="sea" aria-hidden="true"></canvas>
+    <nav class="topnav" aria-label="Principal">
+      <a href="#inicio" class="mark">CDT</a>
+      <div>
+        <a href="#proyectos">Proyectos</a>
+        <a href="#motores">Motores</a>
+        <a href="#contacto">Contacto</a>
+      </div>
+    </nav>
+    <div class="hero-copy">
+      <h1>Carlos<br>Díaz Torres</h1>
+      <p class="lede">Programo motores de juego, renderizadores y las herramientas que hay alrededor. Desde Vulkan y DirectX 12 en la universidad hasta RustE, un motor en Rust pensado para que una IA pueda construir y verificar juegos sin un humano delante.</p>
+      <p class="hint">Mueve el ratón sobre el mar. Es el mismo tipo de oleaje que simula Ocean.</p>
+    </div>
+  </header>
+
+  <main>
+    <section id="proyectos" class="projects" aria-labelledby="proyectos-titulo">
+      <div class="section-head">
+        <h2 id="proyectos-titulo">Proyectos</h2>
+        <p>Abre cualquiera para probarlo aquí mismo. Cada demo es una versión reducida de lo que hace el proyecto real.</p>
+        <div class="filters" role="group" aria-label="Filtrar proyectos">
+          <button class="chip is-on" data-filter="all" aria-pressed="true">Todos</button>
+          <button class="chip" data-filter="engine" aria-pressed="false">Motores y gráficos</button>
+          <button class="chip" data-filter="game" aria-pressed="false">Juegos</button>
+          <button class="chip" data-filter="web" aria-pressed="false">Web</button>
+          <button class="chip" data-filter="native" aria-pressed="false">Apps nativas</button>
+        </div>
+      </div>
+
+      <ol class="project-list" id="project-list"></ol>
+    </section>
+
+    <section id="motores" class="engines" aria-labelledby="motores-titulo">
+      <div class="section-head">
+        <h2 id="motores-titulo">Cinco motores en cinco años</h2>
+        <p>Cada uno empezó donde el anterior se quedó corto.</p>
+      </div>
+      <div class="engine-grid">
+        <ol class="timeline" id="timeline"></ol>
+        <figure class="rt">
+          <canvas id="rt" width="240" height="160" aria-label="Trazado de rayos en tiempo real: una esfera iluminada por una luz que sigue al puntero"></canvas>
+          <figcaption>Un trazador de rayos en el procesador, como homenaje a DX12RaytracingCrate. Mueve el puntero para mover la luz.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="others" aria-labelledby="otros-titulo">
+      <h2 id="otros-titulo">También en el taller</h2>
+      <ul class="other-list" id="other-list"></ul>
+    </section>
+  </main>
+
+  <footer id="contacto" class="contact">
+    <h2>¿Hablamos?</h2>
+    <p>Vivo en Sheffield. Busco equipos que hagan motores, herramientas o juegos con una base técnica seria.</p>
+    <p class="links">
+      <a href="https://github.com/carlosdt1996" rel="me">github.com/carlosdt1996</a>
+    </p>
+    <p class="fine">Hecho a mano con HTML, CSS y canvas. Sin frameworks.</p>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/demos.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

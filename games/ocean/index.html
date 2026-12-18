@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RustE</title>
+  <!-- wasi-libc (the C Lua library) imports this module by name -->
+  <script type="importmap">{ "imports": { "wasi_snapshot_preview1": "./wasi.js" } }</script>
+  <style>
+    html, body { margin: 0; height: 100%; background: #05080f; color: #dfe8ee; font: 15px/1.5 system-ui, sans-serif; overflow: hidden; }
+    canvas { position: fixed; inset: 0; width: 100vw !important; height: 100vh !important; display: block; outline: none; }
+    #screen { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; padding: 2rem; z-index: 1; }
+    #screen[hidden] { display: none; }
+    h1 { font-size: 2.2rem; margin: 0 0 .5rem; letter-spacing: -.02em; }
+    #status { color: #93a9bd; margin: 0 0 1rem; min-height: 1.5em; }
+    #bar { width: min(320px, 70vw); height: 6px; background: #17294a; border-radius: 3px; overflow: hidden; margin: 0 auto; }
+    #bar i { display: block; height: 100%; width: 0; background: #f4c542; transition: width .2s; }
+    button { font: 600 1rem system-ui, sans-serif; background: #f4c542; color: #0f1d33; border: 0; border-radius: 8px; padding: .7rem 1.4rem; cursor: pointer; margin-top: 1rem; }
+    #help { color: #93a9bd; font-size: .9rem; max-width: 44ch; margin: 1rem auto 0; }
+    .error { color: #ff7a59; }
+  </style>
+</head>
+<body>
+  <div id="screen">
+    <div>
+      <h1 id="title">RustE</h1>
+      <p id="status"></p>
+      <div id="bar"><i></i></div>
+      <button id="play" type="button" hidden>Play</button>
+      <p id="help" hidden></p>
+    </div>
+  </div>
+  <script type="module">
+    import init, { mount_zip, run } from "./ruste_web_player.js";
+    import { setMemory } from "./wasi.js";
+
+    // ?game=<zip> (default game.zip), ?title=<name>, ?sound=1 to start with sound, ?autoplay=1 to skip the Play button.
+    const params = new URLSearchParams(location.search);
+    const gameUrl = params.get("game") || "game.zip";
+    const $ = (id) => document.getElementById(id);
+    if (params.get("title")) { $("title").textContent = params.get("title"); document.title = params.get("title"); }
+    const status = (text, error) => { $("status").textContent = text; $("status").className = error ? "error" : ""; };
+    const progress = (f) => { $("bar").firstElementChild.style.width = `${Math.round(f * 100)}%`; };
+
+    async function fetchWithProgress(url, from, to) {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+      const total = Number(response.headers.get("content-length")) || 0;
+      if (!total || !response.body) { const b = new Uint8Array(await response.arrayBuffer()); progress(to); return b; }
+      const reader = response.body.getReader(), parts = []; let got = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        parts.push(value); got += value.length;
+        progress(from + (to - from) * (got / total));
+        status(`Downloading the game… ${(got / 1048576).toFixed(0)} / ${(total / 1048576).toFixed(0)} MB`);
+      }
+      const bytes = new Uint8Array(got); let at = 0;
+      for (const p of parts) { bytes.set(p, at); at += p.length; }
+      return bytes;
+    }
+
+    // The engine is small and loads at once; the game (often tens of megabytes) only after Play.
+    async function play(engine) {
+      $("play").hidden = true;
+      const zip = await fetchWithProgress(gameUrl, 0.05, 0.95);
+      setMemory((await engine).memory);
+      status("Unpacking…");
+      await new Promise(requestAnimationFrame);
+      mount_zip(zip, "/game");
+      progress(1);
+      $("screen").hidden = true;
+      run("/game", params.get("sound") !== "1");
+      // The canvas appears in the next frame; give it the keyboard.
+      requestAnimationFrame(() => document.querySelector("canvas")?.focus());
+    }
+
+    async function main() {
+      if (!navigator.gpu) {
+        status("This game needs WebGPU: open it in a recent Chrome, Edge or Safari.", true);
+        return;
+      }
+      const engine = init();
+      if (params.get("autoplay") === "1") return play(engine);
+      const head = await fetch(gameUrl, { method: "HEAD" }).catch(() => null);
+      const size = Number(head?.headers.get("content-length")) || 0;
+      status(size ? `Download: ${Math.round(size / 1048576)} MB` : "Ready.");
+      $("play").hidden = false;
+      $("play").focus();
+      $("play").addEventListener("click", () => play(engine).catch(fail), { once: true });
+    }
+
+    function fail(e) { $("screen").hidden = false; status(String(e.message || e), true); console.error(e); }
+    main().catch(fail);
+  </script>
+</body>
+</html>
